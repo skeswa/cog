@@ -654,8 +654,8 @@ Add it beside Cog and attach the build-tool plugin to each source target:
 
 ```swift [Package.swift]
 dependencies: [
-  .package(url: "https://github.com/skeswa/cog.git", .upToNextMinor(from: "0.8.1")),
-  .package(url: "https://github.com/skeswa/coglint-plugins.git", exact: "0.8.1"),
+  .package(url: "https://github.com/skeswa/cog.git", .upToNextMinor(from: "0.9.0")),
+  .package(url: "https://github.com/skeswa/coglint-plugins.git", exact: "0.9.0"),
 ],
 targets: [
   .target(

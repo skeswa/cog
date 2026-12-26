@@ -9,6 +9,19 @@ releases. Pin each dependency with SwiftPM's **Up to Next Minor** rule.
 
 Kotlin releases through Maven coordinates and is not versioned here.
 
+## [0.9.0](https://github.com/skeswa/cog/compare/0.8.1...0.9.0) (2026-12-26)
+
+
+### Features
+
+* **swift:** let an automatic cog live as long as its context ([81981aa](https://github.com/skeswa/cog/commit/81981aa3779f243f9c69cc7c204b80ae37cd901e))
+* **swift:** retire a context and assemble a new one ([8658c17](https://github.com/skeswa/cog/commit/8658c176bc8c80fd89fe240d6b68d70d12ea5237))
+
+
+### Bug Fixes
+
+* **swift:** compile the values iterator with Swift 6.4 ([29a9df1](https://github.com/skeswa/cog/commit/29a9df176be4938129ca3c42aec6b43a1b3b1afd))
+
 ## [0.8.1](https://github.com/skeswa/cog/compare/0.8.0...0.8.1) (2026-09-09)
 
 
