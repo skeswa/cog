@@ -141,7 +141,13 @@ public struct CogValues<Value>: @MainActor AsyncSequence {
 
     /// Returns the initial settled value, then each value offered by later turns.
     public mutating func next() async -> Value? {
-      var iterator = iterator
+      // `AsyncStream.Iterator.next()` runs off the MainActor, so Swift 6.4
+      // rejects sending it this non-`Sendable` cursor. The overload that stays
+      // on the caller's actor, `next(isolation:)`, needs iOS 18 or macOS 15.
+      // Sending is safe here: this local copy never escapes, and nothing reads
+      // it again until the await returns. The one-consumer rule on `CogValues`
+      // keeps a second `next()` from running at the same time.
+      nonisolated(unsafe) var iterator = iterator
       let value = await iterator.next()
       self.iterator = iterator
       return value
