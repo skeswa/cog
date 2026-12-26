@@ -219,7 +219,10 @@ Manual state defaults to app lifetime because releasing it would lose its sole
 writable value. A source may explicitly choose
 `.whileObserved(resetToInitial: true)`. Synchronous automatic and async state
 default to `whileObserved` because they can be recreated from declarations and
-current dependencies.
+current dependencies. A synchronous automatic cog may choose
+`AutomaticCogLifetime.app`. Its descriptor then carries the same `.app` policy
+as a source, so its row never starts a grace window, and its dependency edges
+keep the rows it reads.
 
 Durable observation means either:
 

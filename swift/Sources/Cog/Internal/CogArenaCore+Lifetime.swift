@@ -121,7 +121,8 @@ extension CogArenaCore {
         Cog cannot discard a state whose declaration keeps it for the life of \
         the context. Declare the source `.whileObserved(resetToInitial: true)` \
         if a later read should start over, or leave it alone: discarding an \
-        `.app` source would lose a value that exists nowhere else.
+        `.app` source would lose a value that exists nowhere else, and an \
+        `.app` automatic cog promises to keep the same value.
         """
       )
     }

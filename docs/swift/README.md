@@ -268,6 +268,8 @@ These rules are settled. The linked design files hold the full details.
   automatic and async state may expire. The default grace period is 30 seconds.
 - An ephemeral source must use
   `lifetime: .whileObserved(resetToInitial: true)`.
+- An automatic cog whose value must stay the same object, such as a service, may
+  use `lifetime: .app`.
 - `discard` releases a saved value the app no longer needs, such as a closed
   screen's unfinished note. A UI read keeps state in memory until this explicit
   release. Other active watches or dependent cogs can still keep the value.
