@@ -41,7 +41,7 @@ let package = Package(
   dependencies: [
     .package(
       url: "https://github.com/skeswa/cog.git",
-      .upToNextMinor(from: "0.8.1")
+      .upToNextMinor(from: "0.9.0")
     )
   ],
   targets: [
