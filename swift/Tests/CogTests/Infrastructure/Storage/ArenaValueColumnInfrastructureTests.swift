@@ -30,7 +30,9 @@ import Testing
 @MainActor
 @Test func `ArenaValueColumnInfrastructure keeps staged writes behind the turn boundary`() {
   let arena = CogArenaStorage()
-  let column = CogArenaValueColumn<Int?>(in: arena, equals: ==)
+  // A bare `==` here crashes under Swift 6.4: converted to a MainActor closure,
+  // it unwraps the `nil` staged below. Writing the closure out is safe.
+  let column = CogArenaValueColumn<Int?>(in: arena, equals: { $0 == $1 })
   let slot = arena.allocate()
   column.insert(7, at: slot)
 
