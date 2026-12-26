@@ -79,6 +79,7 @@ first-class kind with its own status and policies.
 - ``Cog/Manual``
 - ``Cog``
 - ``Cog/Async``
+- ``AutomaticCogLifetime``
 - ``ManualCogLifetime``
 
 ### Declaring keyed state

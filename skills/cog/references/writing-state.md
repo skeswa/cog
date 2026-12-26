@@ -205,7 +205,8 @@ The API follows these rules:
 - **Automatic state can be discarded too.** An ordinary synchronous `Cog`
   uses `.whileObserved` by default and recomputes on its next read. Pass the
   automatic reference itself. For manual state, pass the underscored source,
-  as above, rather than its `.readOnly` projection.
+  as above, rather than its `.readOnly` projection. One declared with
+  `lifetime: .app` cannot be discarded: that causes the same runtime error.
 - **Other active users can keep the value.** If a watch, exported stream, or
   another cog still holds it, `discard` leaves it alone. A UI read is different:
   the explicit discard can release that value and notify the view.

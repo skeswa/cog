@@ -644,6 +644,20 @@ _Explicit release for state a domain lifetime owned (§5.3, §6.2)._
   debug builds and release builds: a released source has no value to come back
   as. (Proof: exit test.)
 
+_App-lifetime automatic state (§5.3)._
+
+- **LIFE-16.** An automatic cog declared `lifetime: .app` builds a service on
+  first read. Nobody watches it, and a full grace window passes. The next read
+  returns the same instance. The cogs it reads are kept too, and neither
+  selector runs again.
+- **LIFE-17.** That cog still follows its dependencies. When one changes, the
+  next read runs the selector and returns a new value: lifetime controls
+  release, not freshness.
+- **LIFE-18.** Each key of an app-lifetime automatic box is kept. Another box
+  declares its own one-second grace, and that wins over the context default.
+- **LIFE-19.** I discard an automatic cog declared `.app`. Cog stops with a
+  clear error, as it does for a source. (Proof: exit test.)
+
 ## 10. SEED — Test helpers: seed and stub
 
 _Design: §6.6, §4._

@@ -63,6 +63,19 @@ runtimes, two keys of a box, and a `whileObserved` state recreated after
 release never share one object. This matters most for reference types and
 costs nothing for value types, so the rule is uniform.
 
+## When a write counts as a change
+
+Cog compares each new value with the old one, and an equal value updates nobody.
+[`Equatable`](https://developer.apple.com/documentation/swift/equatable) types
+use `==` by default; a new value of any other type always counts as a change. Pass `equals:` for your own rule, and write it as a closure:
+
+```swift
+private let _nicknameCog = Cog<String?>.Manual({ nil }, equals: { $0 == $1 })
+```
+
+Do not pass a bare operator, as in `equals: ==`, for an optional value. Swift 6.4
+builds it into code that crashes when one side is `nil`. The default rule is safe.
+
 ## Choosing a shape
 
 **Manual** (`Cog<T>.Manual`, `CogBox<T, K>.Manual`) — a fact that something
@@ -122,6 +135,25 @@ For a temporary manual value, such as a screen's unfinished note, use
 `lifetime: .whileObserved(resetToInitial: true)`. This lets Cog release the
 value when it is unused. A later read starts over at the declared initial value.
 Choose this only when forgetting the old value is okay.
+
+For an automatic value that must stay the same object, use `lifetime: .app`. A
+service is the usual case. By default, Cog may release an unused service and
+build a second one later. That is harmless for a service that remembers
+nothing, and a bug for one that tracks a request in progress:
+
+```swift
+/// The app's one token refresher. It must not be built twice.
+let tokenRefresherCog = Cog<TokenRefresher>(
+  { c in
+    let credentialStore = c[credentialStoreCog]
+    return TokenRefresher(store: credentialStore)
+  },
+  lifetime: .app
+)
+```
+
+Cog still builds a new one if a cog it reads changes, so such a service should
+read only cogs that never change.
 
 There is one catch: after a SwiftUI view reads a value, Cog cannot tell when
 the last view stops reading it. That value stays in memory even with

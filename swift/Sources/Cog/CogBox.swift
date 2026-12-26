@@ -98,6 +98,68 @@ public struct CogBox<Value, Key: Hashable> {
     )
   }
 
+  /// Declares a keyed automatic value with an explicit lifetime.
+  ///
+  /// Every rerun publishes, because `Value` offers no equality to compare. The
+  /// selector, dependency, and laziness rules match the overload without
+  /// `lifetime`; only release differs.
+  ///
+  /// - Parameters:
+  ///   - selector: MainActor computation whose tracked reads become the next
+  ///     dependency set.
+  ///   - lifetime: How long a context keeps each key's state. Pass
+  ///     ``AutomaticCogLifetime/app`` when the value's identity matters.
+  ///   - name: What Cog should call this declaration in diagnostics and debug
+  ///     history. Defaults to the file and line of the declaration.
+  ///   - fileID: The declaration's file. Leave this at its default.
+  ///   - line: The declaration's line. Leave this at its default.
+  public init(
+    _ selector: @escaping @MainActor (Reader<Value>, Key) -> Value,
+    lifetime: AutomaticCogLifetime,
+    name: String? = nil,
+    fileID: StaticString = #fileID,
+    line: UInt = #line
+  ) {
+    self.descriptor = Self.makeDescriptor(
+      selector: selector,
+      equals: nil,
+      lifetime: lifetime.stateLifetime,
+      label: CogLabel(name: name, fileID: fileID, line: line)
+    )
+  }
+
+  /// Declares a keyed automatic value with explicit equality and lifetime.
+  ///
+  /// Equality decides whether a rerun publishes. Lifetime decides whether an
+  /// unobserved result is released. Neither affects the other.
+  ///
+  /// - Parameters:
+  ///   - selector: MainActor computation whose tracked reads become the next
+  ///     dependency set.
+  ///   - equals: MainActor comparison of the cached and newly computed values.
+  ///     Return `true` to retain the cache and stop the downstream wave.
+  ///   - lifetime: How long a context keeps each key's state. Pass
+  ///     ``AutomaticCogLifetime/app`` when the value's identity matters.
+  ///   - name: What Cog should call this declaration in diagnostics and debug
+  ///     history. Defaults to the file and line of the declaration.
+  ///   - fileID: The declaration's file. Leave this at its default.
+  ///   - line: The declaration's line. Leave this at its default.
+  public init(
+    _ selector: @escaping @MainActor (Reader<Value>, Key) -> Value,
+    equals: @escaping @MainActor (Value, Value) -> Bool,
+    lifetime: AutomaticCogLifetime,
+    name: String? = nil,
+    fileID: StaticString = #fileID,
+    line: UInt = #line
+  ) {
+    self.descriptor = Self.makeDescriptor(
+      selector: selector,
+      equals: equals,
+      lifetime: lifetime.stateLifetime,
+      label: CogLabel(name: name, fileID: fileID, line: line)
+    )
+  }
+
   /// The value reference naming this box's automatic value for one key.
   ///
   /// This operation only packages the box's descriptor with `key`. Equal keys
@@ -165,6 +227,35 @@ extension CogBox where Value: Equatable {
       selector: selector,
       equals: { oldValue, newValue in oldValue == newValue },
       lifetime: .whileObserved(grace: nil),
+      label: CogLabel(name: name, fileID: fileID, line: line)
+    )
+  }
+
+  /// Declares an `Equatable` keyed automatic value with an explicit lifetime.
+  ///
+  /// Equal reruns keep the cached value and stop the wave, as they do in the
+  /// overload without `lifetime`; only release differs.
+  ///
+  /// - Parameters:
+  ///   - selector: MainActor computation whose tracked reads become the next
+  ///     dependency set.
+  ///   - lifetime: How long a context keeps each key's state. Pass
+  ///     ``AutomaticCogLifetime/app`` when the value's identity matters.
+  ///   - name: What Cog should call this declaration in diagnostics and debug
+  ///     history. Defaults to the file and line of the declaration.
+  ///   - fileID: The declaration's file. Leave this at its default.
+  ///   - line: The declaration's line. Leave this at its default.
+  public init(
+    _ selector: @escaping @MainActor (Reader<Value>, Key) -> Value,
+    lifetime: AutomaticCogLifetime,
+    name: String? = nil,
+    fileID: StaticString = #fileID,
+    line: UInt = #line
+  ) {
+    self.descriptor = Self.makeDescriptor(
+      selector: selector,
+      equals: { oldValue, newValue in oldValue == newValue },
+      lifetime: lifetime.stateLifetime,
       label: CogLabel(name: name, fileID: fileID, line: line)
     )
   }
