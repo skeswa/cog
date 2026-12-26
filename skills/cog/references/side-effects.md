@@ -256,7 +256,7 @@ checks that it is still open before saving the result. Keeping that check
 inside `turn` also protects calls through other, still-live controllers.
 
 Avoid reading through an ended controller: `peek`, `status.peek`, and
-`refresh` cause a runtime error. If late work needs to read before deciding
+`refresh` cause a runtime error while the app's runtime is still live. If late work needs to read before deciding
 what to do next, use `ifLive`:
 
 ```swift
@@ -271,6 +271,13 @@ Other calls through an ended controller are harmless: `run`, `watch`,
 `status.watch`, and `scope` start nothing. `task` returns an already-cancelled
 task without running its body. `discard` does nothing too, so call the
 screen-closing op through `cogs` or a controller that outlives the screen.
+
+[Signing out](./app-structure.md#starting-over-at-sign-out) is different,
+because it retires the whole runtime and every controller with it. Reads through
+those controllers return the last value instead of causing an error, so an op
+that was waiting on the network can finish safely. Its writes still do nothing,
+`ifLive` returns `nil`, and `refresh` returns a handle that has already resolved
+to `.released`.
 
 ## Reads inside a scope
 

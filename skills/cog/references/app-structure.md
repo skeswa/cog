@@ -9,8 +9,9 @@ later chapters fill in each part.
 
 ## One runtime, assembled once
 
-Production code calls `Cogs.assemble(mechanisms:)` exactly once, at launch,
-and keeps the result for the life of the app. Assembly starts every mechanism
+Production code calls `Cogs.assemble(mechanisms:)` exactly once, at launch, and
+keeps the result. Only [signing out](#starting-over-at-sign-out) replaces it.
+Assembly starts every mechanism
 before it returns. That means the first frame the app draws already shows the
 world the mechanisms set up.
 
@@ -50,6 +51,33 @@ The rules around that one call:
   runtime. The app owns the one object that assembly returned. Tests and
   previews create their own isolated runtimes ([Testing](./testing.md)).
   Those are separate app runtimes, not islands inside this one.
+
+### Starting over at sign-out
+
+When someone signs out, the next person must not see their data. Resetting each
+value by hand is easy to get wrong: forget one, and it leaks. Instead, replace
+the whole runtime, like quitting and reopening the app:
+
+```swift
+cogs = Cogs.reassemble(retiring: cogs, mechanisms: sessionMechanisms())
+```
+
+Keep `cogs` in the app's `@State` so that every view moves to the new runtime.
+
+The old runtime stops before the new one starts. This matters because an
+operation may still be waiting on the network. When its reply comes back, its
+writes do nothing, and its reads return the last value. The old mechanisms have
+stopped too, so none of them can save the last person's data over the next
+person's.
+
+Three limits to plan for:
+
+- **Cog stops only what goes through the graph.** An operation that writes a
+  file after its `await` still writes it. Give each session its own storage, or
+  close the old storage first.
+- **Views keep their own `@State`.** Change the root view's `id` to reset it.
+- **Call it from the app's root, between turns.** Inside a turn, a reaction, or
+  a computed value, it stops the app with an error.
 
 ## Rigs
 

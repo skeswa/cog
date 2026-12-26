@@ -124,7 +124,10 @@ public final class MechanismController {
         """
       )
     }
-    guard !ownedScope.isRetired else {
+    // When the whole context has retired, the last value is an honest answer:
+    // no newer scope exists that could own it. An op that awaited the network
+    // through sign-out resumes here and must not crash the app.
+    guard !ownedScope.isRetired || cogtext.isRetired else {
       fatalError(
         """
         The \(namePath) scope called `\(operation)` after it was retired. The \

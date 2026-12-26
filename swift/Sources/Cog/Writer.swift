@@ -127,6 +127,8 @@ extension Cogs {
     name: String = #function
   ) {
     requireOutsideAutomaticComputation(forTurnNamed: name)
+    // A retired context accepts no writes; see `Cogs.retire()`.
+    guard !isRetired else { return }
 
     // The context is MainActor-confined, and neither step below reaches user
     // code. The phase cannot change between this test and those calls.

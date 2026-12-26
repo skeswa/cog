@@ -52,7 +52,8 @@ Agents do not read a dependency's docs unprompted. Give yours one of these:
 ## The model in seven lines
 
 1. One app-wide graph, `Cogs`, assembled once at launch. Everything in it runs
-   on the MainActor.
+   on the MainActor. To start over at sign-out, call
+   `Cogs.reassemble(retiring:mechanisms:)`; never reset state by hand.
 2. State is declared as file-scope `let`s. A **manual** declaration is a
    writable source. An **automatic** declaration is a cached derived value. An
    **async** declaration is a value that arrives from outside the process.
@@ -336,6 +337,17 @@ struct TodoApp: App {
 
 A second `assemble` traps. There is no `Cogs.app` global.
 
+At sign-out, replace the runtime from the app's root, between turns:
+
+```swift
+cogs = Cogs.reassemble(retiring: cogs, mechanisms: sessionMechanisms())
+```
+
+Keep `cogs` in the app's `@State` so views move to the new one. The old runtime
+stops first: late writes do nothing and reads return the last value. Calling this
+inside a turn, a reaction, or an automatic cog traps. It does not stop file or
+keychain writes, so close the old session's storage first.
+
 ### Put initial state and side effects in a mechanism
 
 A mechanism owns its capabilities as injected stored properties, names every
@@ -444,7 +456,8 @@ Async work may finish after a scope ends. Cog disables that scope's
 controller, which the API calls retirement: `turn` does nothing (including
 a turn already queued), registrations start nothing, and `task` returns an
 already-cancelled task. `peek`, `status.peek`, and `refresh` cause a runtime
-error. Publish results through a named op that checks the requesting screen's
+error, unless `reassemble` retired the whole runtime; then reads return the last
+value. Publish results through a named op that checks the requesting screen's
 ID inside the writer body:
 
 ```swift
@@ -503,13 +516,22 @@ unchanged. Any view still reading the released value is notified after release.
 Manual state needs `.whileObserved(resetToInitial: true)`; discarding existing
 `.app` state causes a runtime error. Pass the manual source, not its read-only
 projection. A synchronous automatic cog can also be discarded and recomputes
-on its next read. Async cogs have no `discard` overload.
+on its next read, unless it is declared `lifetime: .app`. Async cogs have no
+`discard` overload.
 
 A watch, exported stream, or another cog can keep a value in use; `discard`
 leaves it alone in that case. Each discard runs as its own turn at the next
 safe graph boundary. Keep it after the turn that ends the screen's watches.
 Leave shared trail data out of this cleanup. For a Clear button on an open
 screen, write an empty string in a normal turn instead.
+
+Use `lifetime: .app` for an automatic cog whose value must stay the same object,
+such as a service that tracks a request in progress:
+`Cog<TokenRefresher>({ c in … }, lifetime: .app)`. It is still rebuilt when a cog
+it reads changes.
+
+For an optional value, never write `equals: ==`; Swift 6.4 builds it into code
+that crashes on `nil`. Use the default, or `equals: { $0 == $1 }`.
 
 See [the full closing example](./handbook/writing-state.md#discard-release-state-you-no-longer-need).
 Effects that matter only while one view is visible use SwiftUI's `.task`.

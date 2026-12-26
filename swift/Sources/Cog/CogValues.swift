@@ -93,7 +93,9 @@ public struct CogValues<Value>: @MainActor AsyncSequence {
     read: @escaping @MainActor (ReactionReader) -> Value
   ) {
     makeIteratorBody = { [weak cogs] in
-      guard let cogs else { return Iterator.finished() }
+      // A retired context never changes again, so a subscription would wait
+      // forever.
+      guard let cogs, !cogs.isRetired else { return Iterator.finished() }
 
       let (stream, continuation) = buffering.makeStream(of: Value.self)
       let continuationOwner = CogValuesContinuation(continuation)

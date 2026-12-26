@@ -138,6 +138,11 @@ Do not create a second runtime inside the same test or preview tree.
 assembly and installation. Its closure is synchronous and cannot nest. It is
 not normal test setup — `forTesting` is.
 
+Test sign-out here too: inside the closure, call
+`Cogs.reassemble(retiring:mechanisms:)` and check that the new runtime starts
+empty. Both runtimes still work after the closure returns, so a test can return
+them, let a late reply arrive, and check that it changed nothing.
+
 ## What the examples leave open
 
 The example apps ship without test targets today. The patterns above are the

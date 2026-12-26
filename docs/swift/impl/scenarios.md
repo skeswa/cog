@@ -121,6 +121,25 @@ My whole app shares one Cog world. Tests get their own little worlds.
   recreated). My manual state is still there, because it lives in the app
   context, not in the views.
 
+_Starting over (§2.3)._
+
+- **ONE-07.** I sign out, and the app reassembles. The new context is installed
+  and starts empty. The old one's mechanisms no longer run, writes to it do
+  nothing, and reading it gives the last value.
+- **ONE-08.** An op is waiting on the network when its context retires. The
+  reply arrives during the next session. The op's write does nothing, and the
+  old session's save-to-disk mechanism does not overwrite the new session's
+  data.
+- **ONE-09.** Async work is loading when its context retires. Its refresh handle
+  resolves as released and its late result is dropped. A new refresh, read, or
+  value stream on that context starts no work and leaves nobody waiting.
+- **ONE-10.** A mechanism's task is waiting on an op when the context retires.
+  The op resumes, reads the last value, and does not crash.
+- **ONE-11.** I retire a context that is not installed, or retire the same one
+  twice. Cog stops with a clear error. (Proof: exit test.)
+- **ONE-12.** I reassemble from inside a turn. Cog stops with a clear error.
+  (Proof: exit test.)
+
 ## 2. DECL — Declaring state
 
 _Design: §2.3, §3.1, §4._

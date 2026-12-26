@@ -180,6 +180,16 @@ internal final class CogArenaAsyncColumn<Value> {
     cogs: Cogs
   ) -> UInt64 {
     let row = installedRow(for: slot)
+    // Reading a retired context can still run an async selector. Keep the last
+    // status, or rest at pending on a first read, and start nothing.
+    // `Cogs.refresh(_:)` already answered any refresh.
+    guard !cogs.isRetired else {
+      if !statuses.contains(slot) {
+        statuses.insert(.pending(value: defaultValue(at: row), hasSucceeded: false), at: slot)
+        arena.changedAt[row] = core.revision
+      }
+      return generations[row]
+    }
     let generation = advanceGeneration(at: row)
     switch work.storage {
     case .run(let operation):

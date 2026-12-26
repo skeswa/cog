@@ -239,6 +239,8 @@ extension Cogs {
     owner: CogTurnOwner? = nil,
     _ body: @escaping (CogTurn) -> Void
   ) {
+    // A retired context accepts no writes; see `Cogs.retire()`.
+    guard !isRetired else { return }
     guard canRunSystemTurnImmediately else {
       queuedTurns.append(QueuedCogTurn(name: name, body: body, owner: owner))
       return
@@ -282,6 +284,8 @@ extension Cogs {
     _ body: @escaping (CogTurn) -> Void
   ) {
     requireOutsideAutomaticComputation(forTurnNamed: name)
+    // A retired context accepts no writes; see `Cogs.retire()`.
+    guard !isRetired else { return }
 
     switch turnPhase {
     case .accumulating:
