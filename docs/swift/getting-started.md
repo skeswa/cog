@@ -88,7 +88,8 @@ struct ForecastApp: App {
 ::: warning One graph per app
 `Cogs.assemble()` is a launch-time operation. A second call traps in debug and
 release builds because it would give the app two conflicting state graphs.
-Tests and previews use isolated runtimes instead.
+Tests and previews use isolated runtimes instead. To clear everything at
+sign-out, see [Starting over](./handbook/app-structure.md#starting-over-at-sign-out).
 :::
 
 ## Put the values on screen

@@ -199,6 +199,8 @@ extension CogArenaCore {
     guard case .whileObserved(let declaredGrace) = lifetime else { return }
     guard arena.leaseCount[row] == 0 else { return }
     guard arena.boundary[row] == CogArenaStorage.noIndex else { return }
+    // A retired context keeps what it has until its last holder lets go.
+    guard !cogs.isRetired else { return }
 
     lifetimeEntries[row].task?.cancel()
     let generation = advanceLifetimeReleaseGeneration(at: row)

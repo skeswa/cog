@@ -123,6 +123,13 @@ extension Cogs {
   @discardableResult
   public func refresh<Value>(_ valueReference: Cog<Value>.Async) -> CogRefresh<Value> {
     requireOutsideAutomaticComputation(forTurnNamed: #function)
+    // A retired context starts no work, so the handle resolves at once. Leaving
+    // it open would hang whoever awaits the outcome.
+    guard !isRetired else {
+      let waiter = CogRefreshWaiter<Value>()
+      waiter.resolve(.released)
+      return CogRefresh(waiter: waiter)
+    }
     return arenaCore.refresh(valueReference, in: self)
   }
 }

@@ -176,6 +176,8 @@ internal final class CogTrackedValueBridge<Tracked>: CogExternalObservationBridg
     guard observationTask == nil, legacyObservation == nil else {
       fatalError("A Cog external-property bridge started twice.")
     }
+    // A read of a retired context may build a bridge, but must not start one.
+    guard !cogs.isRetired else { return }
     if cogs.externalObservationTrackingMode == .legacy {
       startLegacyObservation(in: cogs)
     } else {

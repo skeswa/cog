@@ -37,6 +37,21 @@ A rebuilt scene receives the existing context. Scene reconstruction is not app
 launch, and manual state survives it — that is the whole point of state living
 in the graph rather than in view objects.
 
+### Starting over at sign-out
+
+The rule is one graph *at a time*. When someone signs out, replace the graph
+instead of resetting each value by hand, so nothing can be forgotten:
+
+```swift
+cogs = Cogs.reassemble(retiring: cogs, mechanisms: sessionMechanisms())
+```
+
+``Cogs/reassemble(retiring:mechanisms:)`` stops the old graph before it starts
+the new one. An op may still be waiting on the network and holding the old
+graph. When its reply arrives, its writes do nothing and its reads return the
+last value. Work outside the graph is not stopped: an op that writes a file
+still writes it.
+
 ### Tests and previews are separate runtimes
 
 The rule is one graph per *running app*, not one graph per process. A test and

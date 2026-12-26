@@ -111,7 +111,8 @@ struct ForecastApp: App {
 
 ``Cogs/assemble(mechanisms:)`` is a launch-time operation. A second call traps
 in debug and release builds because it would give the app two conflicting
-state graphs. Tests and previews use isolated runtimes instead.
+state graphs. Tests and previews use isolated runtimes instead. To clear
+everything at sign-out, use ``Cogs/reassemble(retiring:mechanisms:)``.
 
 ### Put the values on screen
 

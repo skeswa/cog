@@ -148,6 +148,16 @@ The plain `Cogs` initializer is package-only. Production calls
 and previews use `Cogs.forTesting(seeding:mechanisms:)` for a fresh context.
 It seeds first, then starts mechanisms, and never claims the production slot.
 
+`Cogs.reassemble(retiring:mechanisms:)` replaces the installed context with an
+empty one, for an app that must forget everything at once, as at sign-out. The
+app still has one authoritative context at a time. The old one retires first:
+its mechanisms and async tasks stop, later writes do nothing, and reads return
+the last value without starting work. Releasing the old context is not enough,
+because an op waiting on the network keeps it, and its save-to-disk mechanisms,
+alive into the next session. Retirement happens only between turns. A mechanism
+controller that outlives a retired context may still read; one whose scope ended
+while its context runs on still traps, because a newer scope may own that state.
+
 The app retains the value from `assemble` and injects it above every scene.
 Each Cog-using view resolves `\.cogs` itself; no view accepts or forwards the
 runtime. Non-view composition points may receive it directly. Ops extend
@@ -838,10 +848,10 @@ correct? Does the app keep one source of truth? Do measurements show less work?
 | Lifetime             | Manual and UI-bound state live for the app by default. Automatic and async state use `whileObserved`; a synchronous automatic cog may opt into `.app` when its value has identity. Production grace is 30 seconds. `discard` is the one explicit release: it names an exact releasable state, refuses one another consumer owns, and notifies its UI boundary before releasing it. |
 | Mechanisms           | Assembly owns app-wide effects. `scope` owns shorter work, selected by a Bool, an optional identity, or a collection of identities. Retirement revokes a controller's graph access and rejects its queued writes. Controllers expose ops but not raw `Cogs`. Reaction writes queue as later turns.                                                                                 |
 | UI and exports       | Views resolve `\.cogs` themselves. Bindings use a tracked getter and named-op setter. Exports never block a turn.                                                                                                                                                                                                                                                                  |
-| Runtime creation     | Production calls `assemble(mechanisms:)` once. Tests and previews call `forTesting(seeding:mechanisms:)`. There is no ambient app runtime.                                                                                                                                                                                                                                         |
+| Runtime creation     | Production calls `assemble(mechanisms:)` once, and starts over only through `reassemble(retiring:mechanisms:)`, which stops the old context before the new one starts. Tests and previews call `forTesting(seeding:mechanisms:)`. There is no ambient app runtime.                                                                                                                 |
 | Tests                | Tests use public APIs, injected clocks, continuations, exact handles, and named diagnostic hooks. A production-install fixture is synchronous and scoped. `CogTesting` ships the async harness: `ControlledWork`, `ControlledStream`, `Cogs.forTestingWithController`, and `TestClock` sleeper counts.                                                                             |
 | Traps and deinits    | Clear release-build traps use `fatalError`. Every generic class writes `nonisolated deinit` until the Swift optimizer bug is fixed.                                                                                                                                                                                                                                                |
-| Public names         | The shape families use `Cog<Value>.Manual` / `.Async` / `.Projection` and the corresponding `CogBox<Value, Key>` members. `ManualCogLifetime` stays top-level. [prior-art.md](./prior-art.md) records the naming review and the `Cogs` revisit trigger.                                                                                                                            |
+| Public names         | The shape families use `Cog<Value>.Manual` / `.Async` / `.Projection` and the corresponding `CogBox<Value, Key>` members. `ManualCogLifetime` and `AutomaticCogLifetime` stay top-level. [prior-art.md](./prior-art.md) records the naming review and the `Cogs` revisit trigger.                                                                                                  |
 | Lint                 | `coglint` enforces the eight usage rules. [lint.md](./lint.md) defines its package, plugins, errors, and release pins.                                                                                                                                                                                                                                                             |
 | Storefront gates     | Two cuts earn CI thresholds: interactions (exact 12 mallocs, 600 µs ceiling) and the compute control (exact 5,611 mallocs, 1.7 ms ceiling). They commit only after a pinned-runner session reproduces them. The other cuts stay report-only; the phase-split probe owns cold-start attribution.                                                                                    |
 
@@ -908,7 +918,7 @@ Other docs cite these numbers. Keep an ID even after its question is settled.
     reconciliation alone.
     Retirement revokes authority rather than only requesting cancellation:
     turns, registrations, and tasks through a retired controller are inert,
-    value-producing reads trap, and a queued write is rejected at its execution
+    value-producing reads trap unless the whole context has retired, and a queued write is rejected at its execution
     point against the exact scope instance — never against the selected domain
     identity, which lifetime reuse makes ambiguous. `ifLive` is the
     recoverable read for a genuine post-suspension check, and it reserves
@@ -1056,7 +1066,7 @@ control such as `TextField` needs its write visible on the next immediate
 read. A main → background → main trip can drop characters or move the cursor,
 and keeping form state on main would create two state systems.
 
-Do not use a second context as an escape hatch. Expensive work may use another
+Do not use a second live context as an escape hatch. Expensive work may use another
 executor, but authoritative state returns to the one app context through an
 async result or op. This keeps the cheap case cheap: small selectors such as
 `temperature > 68` stay on main, and graph bookkeeping never crosses an

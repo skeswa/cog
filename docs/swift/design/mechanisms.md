@@ -269,6 +269,13 @@ state left the graph, which is a claim about shared state that one ended
 presentation is in no position to make. A handle obtained while the controller
 was live keeps its real exact-generation outcome; retirement never rewrites it.
 
+Retiring the whole context, through `Cogs.reassemble(retiring:mechanisms:)`,
+changes the last row. No newer scope can own that state, so an old value misleads
+nobody. `peek` and `status.peek` return the retired graph's last value.
+`refresh` returns a handle already resolved as `.released`. The other rows
+hold. Trapping there would crash an app at sign-out whenever a mechanism's op was
+suspended on the network.
+
 Retirement is marked across a whole subtree before any teardown work begins.
 Without that ordering the guarantee would depend on traversal accidents: a
 child's cleanup releases its captures, and a deinitializer running there is

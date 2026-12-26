@@ -321,6 +321,24 @@ descriptor sidecars and sleepers. Async removal advances work generations,
 resolves refresh handles as released, and cancels tasks. Descriptor memos are
 evicted so static declarations do not retain a dead context's typed columns.
 
+`Cogs.retire()` runs the same teardown on a context that something still holds,
+for `Cogs.reassemble(retiring:mechanisms:)`. It first sets `isRetired`, because
+cancelling a task can run application code at once. That flag closes each way in:
+
+| Entry point                  | On a retired context                                   |
+| ---------------------------- | ------------------------------------------------------ |
+| turns, system turns          | dropped before the body runs                           |
+| `refresh`                    | returns a handle already resolved as released          |
+| async selector during a read | keeps the last status, or rests at pending; no task    |
+| grace sleepers               | never scheduled, so values stay until the context goes |
+| `c.track` bridges            | may be built by a read, but never start observing      |
+| `values(of:)`                | an iterator that has already finished                  |
+| mechanism controller reads   | answered, though the controller's scope has ended      |
+
+Retirement requires an idle turn phase and no computation, so no queued turn can
+exist when the flag is set. A retired context tears down again when its last
+holder releases it, which clears anything later reads created.
+
 ## Rules to keep
 
 - Dependency selection is synchronous; suspending work never owns a reader.

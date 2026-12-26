@@ -74,9 +74,11 @@ explicit: runtime and app packages never resolve the runner.
 | ------------------------------------------------------ | --------------------------------------------------------------- |
 | `Cog+Manual.swift`, `CogBox+Manual.swift`              | Writable keyless and keyed references.                          |
 | `Cog.swift`, `CogBox.swift`                            | Synchronous automatic references and selectors.                 |
+| `AutomaticCogLifetime.swift`                           | Release policy for synchronous automatic declarations.          |
 | `Cog+Async.swift`, `CogBox+Async.swift`, `Work.swift`  | Async declarations, scheduling-policy types, and selected work. |
 | `CogStatus.swift`, `CogsStatus.swift`                  | Total async status and value/status read split.                 |
 | `Cogs.swift`, `Cogs+Subscript.swift`                   | Context ownership, one-shot reads, and UI Observation reads.    |
+| `Cogs+Assemble.swift`                                  | Installing the app's context, and replacing it at sign-out.     |
 | `Reader.swift`, `ReactionReader.swift`, `Writer.swift` | Scoped tracking and staging capabilities.                       |
 | `CogOps.swift`, `Cogs+Refresh.swift`                   | Application operation primitives and async demand.              |
 | `CogEnvironment.swift`                                 | SwiftUI environment installation and resolution.                |

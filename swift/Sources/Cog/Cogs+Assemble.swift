@@ -54,7 +54,8 @@ extension Cogs {
   /// assembly creates no individual Cog state; the graph remains lazy until
   /// value references are used.
   ///
-  /// A second call traps in every build. Tests and previews use
+  /// A second call traps in every build. To start over with an empty context, as
+  /// at sign-out, call ``reassemble(retiring:mechanisms:)``. Tests and previews use
   /// `Cogs.forTesting(seeding:mechanisms:)`.
   ///
   /// - Parameter mechanisms: Every mechanism this app runs, in the order
@@ -70,6 +71,65 @@ extension Cogs {
     installAsContext(cogs)
     cogs.operateMechanisms(mechanisms)
     return cogs
+  }
+
+  /// Ends the app's context and assembles a new, empty one in its place.
+  ///
+  /// Use this when the app must forget everything at once, as at sign-out. It is
+  /// like quitting and reopening the app: every state starts over, and nothing
+  /// has to know how to reset itself.
+  ///
+  /// ```swift
+  /// func startNewSession() {
+  ///   cogs = Cogs.reassemble(retiring: cogs, mechanisms: sessionMechanisms())
+  /// }
+  /// ```
+  ///
+  /// The old context stops before the new one starts, even if an op waiting on
+  /// the network still holds it:
+  ///
+  /// - Its mechanisms' reactions end, and their tasks are cancelled. So are its
+  ///   async cogs' tasks. Cancelling is a request: work that ignores it keeps
+  ///   running, but its result is dropped.
+  /// - Later writes and discards do nothing, and `turn` bodies never run.
+  /// - Reads return the last value and start no async work.
+  /// - ``refresh(_:)`` returns a handle that has already resolved to
+  ///   ``CogRefresh/Outcome/released``, and value streams finish.
+  ///
+  /// Cog cannot stop what an op does outside the graph. An op that writes a file
+  /// after an `await` still writes it, so give each session its own storage, or
+  /// close the old session's storage first.
+  ///
+  /// Store the result where ``SwiftUICore/View/cogEnvironment(_:)`` reads it, so
+  /// every view moves to the new context. Views keep their own `@State`; change
+  /// the root view's `id` to reset that too.
+  ///
+  /// Call this between turns, from the app's root. Calling it inside a turn, a
+  /// reaction, or an automatic computation traps. So does passing a context that
+  /// is not the installed one, such as one already retired.
+  ///
+  /// - Parameters:
+  ///   - retired: The installed context, returned by ``assemble(mechanisms:)`` or
+  ///     by an earlier call to this method.
+  ///   - mechanisms: Every mechanism the new context runs, in order.
+  /// - Returns: The newly installed context. Use it in place of the old one.
+  public static func reassemble(
+    retiring retired: Cogs,
+    mechanisms: [any Mechanism] = []
+  ) -> Cogs {
+    guard installedContext === retired else {
+      fatalError(
+        """
+        Cog cannot reassemble: the context passed to \
+        `Cogs.reassemble(retiring:mechanisms:)` is not the app's installed \
+        context. Pass the one that `Cogs.assemble(mechanisms:)` or the latest \
+        `reassemble` returned. A context can be retired only once.
+        """
+      )
+    }
+    retired.retire()
+    installedContext = nil
+    return assemble(mechanisms: mechanisms)
   }
 
   /// The app's context, or `nil` when nothing has assembled one.
@@ -98,7 +158,8 @@ extension Cogs {
         second install would leave this process holding two graphs, with the \
         app's state split between them. Keep the context the first call \
         returned — its mechanisms are already live — and inject it above \
-        every scene rather than assembling again. Tests and previews are \
+        every scene rather than assembling again. To start over, as at \
+        sign-out, call `Cogs.reassemble(retiring:mechanisms:)`. Tests and previews are \
         separate app runtimes; give each its own isolated context by calling \
         `Cogs.forTesting(seeding:mechanisms:)` from the \
         `CogTesting` product, or, when the app install itself is the subject, \

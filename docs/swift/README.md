@@ -128,7 +128,9 @@ Command Line Tools fail to load Swift Testing. See the
 
 Production code depends on `Cog`. At launch, call
 `Cogs.assemble(mechanisms:)` once and keep its result for the life of the
-app. Assembly starts every mechanism before it returns.
+app. Assembly starts every mechanism before it returns. To forget everything at
+once, as at sign-out, replace it with
+[`Cogs.reassemble(retiring:mechanisms:)`](./handbook/app-structure.md#starting-over-at-sign-out).
 
 Install that same object above every SwiftUI scene:
 

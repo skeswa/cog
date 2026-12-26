@@ -14,7 +14,9 @@
 /// to pass between arbitrary executors: enter the MainActor before reading,
 /// refreshing, registering reactions, or publishing operations.
 ///
-/// Call ``assemble(mechanisms:)`` once when an app launches. Tests and previews use
+/// Call ``assemble(mechanisms:)`` once when an app launches. An app that must
+/// forget everything, such as at sign-out, replaces its context with
+/// ``reassemble(retiring:mechanisms:)``. Tests and previews use
 /// `Cogs.forTesting()` from the `CogTesting` product.
 @MainActor
 public final class Cogs {
@@ -152,6 +154,13 @@ public final class Cogs {
 
   #endif
 
+  /// Whether ``retire()`` has ended this context while something still holds it.
+  ///
+  /// Every path that could write to the graph or start work checks this flag.
+  /// Reads do not: a view about to leave the screen, or an op resuming after an
+  /// `await`, gets the last value instead of a crash. It never turns false again.
+  internal private(set) var isRetired = false
+
   /// Creates an empty context.
   ///
   /// Package access limits construction to `assemble()` and the
@@ -220,6 +229,51 @@ public final class Cogs {
   /// (§6.2). Arena teardown then cancels async tasks, rejects their generations,
   /// and clears scalar topology without recursion.
   isolated deinit {
+    tearDown()
+    acknowledge(.deinitCleanup)
+  }
+}
+
+// MARK: - Retirement
+
+extension Cogs {
+  /// Ends this context's life while other code may still hold it.
+  ///
+  /// Deinitialization is not enough at sign-out: an op waiting on the network
+  /// keeps its context alive, and with it every mechanism that saves state.
+  /// Retiring stops that work now instead of when the last holder lets go.
+  ///
+  /// The flag is set before anything is cancelled. Cancellation can run
+  /// application code right away, and a turn opened from there must already do
+  /// nothing. Afterwards the graph still answers reads, but nothing writes to it
+  /// and no async work starts.
+  ///
+  /// Allowed only between turns and outside every computation, so no caller up
+  /// the stack is left holding a half-finished turn. Package access lets tests
+  /// retire an isolated context while an op is known to be suspended.
+  package func retire() {
+    guard case .idle = turnPhase, arenaCore.isSettlementIdle else {
+      // `fatalError`, not `preconditionFailure`: optimized builds drop
+      // `preconditionFailure` messages.
+      fatalError(
+        """
+        Cog cannot retire a context while it is running a turn, a reaction, or \
+        an automatic computation. Call `Cogs.reassemble(retiring:mechanisms:)` \
+        from the app's root after that work returns, not from inside a \
+        mechanism's `watch` or `run` body.
+        """
+      )
+    }
+    guard !isRetired else { return }
+    isRetired = true
+    tearDown()
+  }
+
+  /// Stops everything this context owns that can act on its own.
+  ///
+  /// Shared by ``retire()`` and deinitialization, so it must be safe to run
+  /// twice: a retired context runs it again when its last holder lets go.
+  private func tearDown() {
     for scope in mechanismScopes {
       scope.cancel()
     }
@@ -245,7 +299,6 @@ public final class Cogs {
       reaction.cancel()
     }
     arenaCore.prepareForContextTeardown()
-    acknowledge(.deinitCleanup)
   }
 }
 
